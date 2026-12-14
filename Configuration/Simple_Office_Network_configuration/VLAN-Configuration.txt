@@ -1,0 +1,129 @@
+! ==========================================================
+! VLAN-Configuration.txt
+! Secure Small Office Network - VLANs and Trunks
+! VLAN 10 = HR | VLAN 20 = FINANCE | VLAN 30 = IT | VLAN 40 = SERVER
+! Lines starting with ! are comments. You can paste them safely.
+! ==========================================================
+
+
+! ---------- Switch0 (Core Switch) ----------
+! Creates all 4 VLANs. All links are trunk links.
+enable
+configure terminal
+hostname Switch0
+
+vlan 10
+ name HR
+vlan 20
+ name FINANCE
+vlan 30
+ name IT
+vlan 40
+ name SERVER
+exit
+
+! Uplink to Router0
+interface gigabitEthernet 0/1
+ switchport mode trunk
+exit
+
+! Links to Switch1 - Switch4
+interface range fastEthernet 0/1 - 4
+ switchport mode trunk
+exit
+
+end
+write memory
+
+
+! ---------- Switch1 (HR - VLAN 10) ----------
+enable
+configure terminal
+hostname Switch1
+
+vlan 10
+ name HR
+exit
+
+interface fastEthernet 0/1
+ switchport mode trunk
+exit
+
+interface range fastEthernet 0/2 - 4
+ switchport mode access
+ switchport access vlan 10
+exit
+
+end
+write memory
+
+
+! ---------- Switch2 (Finance - VLAN 20) ----------
+enable
+configure terminal
+hostname Switch2
+
+vlan 20
+ name FINANCE
+exit
+
+interface fastEthernet 0/1
+ switchport mode trunk
+exit
+
+interface range fastEthernet 0/2 - 4
+ switchport mode access
+ switchport access vlan 20
+exit
+
+end
+write memory
+
+
+! ---------- Switch3 (IT - VLAN 30) ----------
+enable
+configure terminal
+hostname Switch3
+
+vlan 30
+ name IT
+exit
+
+interface fastEthernet 0/1
+ switchport mode trunk
+exit
+
+interface range fastEthernet 0/2 - 4
+ switchport mode access
+ switchport access vlan 30
+exit
+
+end
+write memory
+
+
+! ---------- Switch4 (Server - VLAN 40) ----------
+enable
+configure terminal
+hostname Switch4
+
+vlan 40
+ name SERVER
+exit
+
+interface fastEthernet 0/1
+ switchport mode trunk
+exit
+
+interface fastEthernet 0/2
+ switchport mode access
+ switchport access vlan 40
+exit
+
+end
+write memory
+
+
+! ---------- Verify (run on the switches) ----------
+! show vlan brief
+! show interfaces trunk

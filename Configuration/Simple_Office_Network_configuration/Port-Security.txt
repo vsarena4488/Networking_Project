@@ -1,0 +1,99 @@
+! ==========================================================
+! Port-Security.txt
+! Port security on the access switches (Switch1 - Switch4)
+! It lets only the real PC use a port.
+! If another device is plugged in, the port is shut down.
+! ==========================================================
+!
+! IMPORTANT: Run this AFTER all PCs are working and have
+! sent some traffic (ping). "sticky" learns the MAC address
+! of the PC that is already connected.
+! ==========================================================
+
+
+! ---------- Switch1 (HR) ----------
+enable
+configure terminal
+interface range fastEthernet 0/2 - 4
+ switchport mode access
+ switchport access vlan 10
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+ switchport port-security violation shutdown
+exit
+! turn off unused ports
+interface range fastEthernet 0/5 - 24
+ shutdown
+exit
+end
+write memory
+
+
+! ---------- Switch2 (Finance) ----------
+enable
+configure terminal
+interface range fastEthernet 0/2 - 4
+ switchport mode access
+ switchport access vlan 20
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+ switchport port-security violation shutdown
+exit
+interface range fastEthernet 0/5 - 24
+ shutdown
+exit
+end
+write memory
+
+
+! ---------- Switch3 (IT) ----------
+enable
+configure terminal
+interface range fastEthernet 0/2 - 4
+ switchport mode access
+ switchport access vlan 30
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+ switchport port-security violation shutdown
+exit
+interface range fastEthernet 0/5 - 24
+ shutdown
+exit
+end
+write memory
+
+
+! ---------- Switch4 (Server) ----------
+enable
+configure terminal
+interface fastEthernet 0/2
+ switchport mode access
+ switchport access vlan 40
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+ switchport port-security violation shutdown
+exit
+interface range fastEthernet 0/3 - 24
+ shutdown
+exit
+end
+write memory
+
+
+! ---------- Verify ----------
+! show port-security
+! show port-security interface fastEthernet 0/2
+! show port-security address
+!
+! ---------- Test ----------
+! 1. Unplug PC0 and plug a different PC into the same port.
+! 2. The port goes to "err-disabled" (it turns red).
+!
+! ---------- Fix an err-disabled port ----------
+! interface fastEthernet 0/2
+!  shutdown
+!  no shutdown

@@ -1,0 +1,87 @@
+! ==========================================================
+! ACL-Configuration.txt
+! Extended ACLs on Router0
+! RULE: the router reads ACLs from TOP to BOTTOM and stops at
+! the first match. Put "permit" rules BEFORE broad "deny" rules.
+! A hidden "deny any" is at the end of every ACL.
+! ==========================================================
+!
+! Who can talk to whom:
+!   HR      -> Finance, IT : allowed
+!   HR      -> Server      : blocked (only DNS + DHCP allowed)
+!   Finance -> Server      : allowed
+!   Finance -> HR, IT      : blocked (only replies allowed)
+!   IT      -> everyone    : allowed (no ACL on IT)
+! ==========================================================
+
+enable
+configure terminal
+
+! ---------------- ACL for HR (VLAN 10) ----------------
+no ip access-list extended ACL_HR_IN
+ip access-list extended ACL_HR_IN
+ ! first DHCP request of a PC (source 0.0.0.0)
+ permit udp host 0.0.0.0 host 255.255.255.255 eq 67
+ ! DNS and DHCP to the server
+ permit udp 192.168.10.0 0.0.0.255 host 192.168.40.10 eq 53
+ permit udp 192.168.10.0 0.0.0.255 host 192.168.40.10 eq 67
+ ! block everything else to the server network
+ deny ip 192.168.10.0 0.0.0.255 192.168.40.0 0.0.0.255
+ ! allow the rest (Finance, IT)
+ permit ip 192.168.10.0 0.0.0.255 any
+exit
+
+! ---------------- ACL for Finance (VLAN 20) ----------------
+no ip access-list extended ACL_FINANCE_IN
+ip access-list extended ACL_FINANCE_IN
+ permit udp host 0.0.0.0 host 255.255.255.255 eq 67
+ ! Finance can reach the server
+ permit ip 192.168.20.0 0.0.0.255 192.168.40.0 0.0.0.255
+ ! Finance can reach its own subnet and gateway (192.168.20.1)
+ permit ip 192.168.20.0 0.0.0.255 192.168.20.0 0.0.0.255
+ ! only REPLIES are allowed to HR and IT
+ permit tcp 192.168.20.0 0.0.0.255 192.168.10.0 0.0.0.255 established
+ permit icmp 192.168.20.0 0.0.0.255 192.168.10.0 0.0.0.255 echo-reply
+ permit tcp 192.168.20.0 0.0.0.255 192.168.30.0 0.0.0.255 established
+ permit icmp 192.168.20.0 0.0.0.255 192.168.30.0 0.0.0.255 echo-reply
+ ! block all new connections from Finance
+ deny ip 192.168.20.0 0.0.0.255 any
+exit
+
+! ---------------- ACL for Server (VLAN 40) ----------------
+no ip access-list extended ACL_SERVER_IN
+ip access-list extended ACL_SERVER_IN
+ ! server can answer HR for DNS and DHCP
+ permit udp host 192.168.40.10 eq 53 192.168.10.0 0.0.0.255
+ permit udp host 192.168.40.10 eq 67 192.168.10.0 0.0.0.255
+ ! block other server traffic to HR
+ deny ip 192.168.40.0 0.0.0.255 192.168.10.0 0.0.0.255
+ permit ip 192.168.40.0 0.0.0.255 any
+exit
+
+! ---------------- Apply the ACLs (direction: in) ----------------
+interface gigabitEthernet 0/0.10
+ ip access-group ACL_HR_IN in
+exit
+
+interface gigabitEthernet 0/0.20
+ ip access-group ACL_FINANCE_IN in
+exit
+
+interface gigabitEthernet 0/0.40
+ ip access-group ACL_SERVER_IN in
+exit
+
+end
+write memory
+
+! ---------- Verify ----------
+! show access-lists                 -> match counters go up when you test
+! show ip interface gigabitEthernet 0/0.10   -> shows the ACL applied
+!
+! Tests:
+!  HR PC      ping Finance/IT PC  -> reply
+!  HR PC      ping 192.168.40.10  -> fails
+!  Finance PC ping 192.168.20.1   -> reply
+!  Finance PC ping HR/IT PC       -> fails
+!  IT PC      ping everything     -> reply

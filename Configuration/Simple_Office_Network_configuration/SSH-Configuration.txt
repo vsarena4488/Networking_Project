@@ -1,0 +1,56 @@
+! ==========================================================
+! SSH-Configuration.txt
+! Secure remote login to Router0 (instead of Telnet)
+! Only the IT team (192.168.30.0/24) is allowed to log in.
+! ==========================================================
+
+enable
+configure terminal
+
+! SSH needs a hostname and a domain name to make keys
+hostname Router0
+ip domain-name office.local
+
+! Local admin user (CHANGE this password for real use)
+username admin privilege 15 secret Admin@123
+
+! Password for privileged mode and hide passwords in config
+enable secret Enable@123
+service password-encryption
+
+! Make the RSA keys (when asked for size, type 1024)
+crypto key generate rsa modulus 1024
+
+! Use SSH version 2
+ip ssh version 2
+
+! Only IT team can use the VTY lines
+access-list 10 permit 192.168.30.0 0.0.0.255
+
+line vty 0 4
+ transport input ssh
+ login local
+ access-class 10 in
+ exec-timeout 5 0
+exit
+
+! Protect the console port too
+line console 0
+ login local
+ exec-timeout 5 0
+exit
+
+end
+write memory
+
+! ---------- Test ----------
+! From an IT PC (example PC5):
+!   Desktop > Command Prompt
+!   ssh -l admin 192.168.30.1
+! It must ask for the password and then open Router0.
+!
+! From an HR or Finance PC the same command must FAIL.
+!
+! On the router:
+!   show ip ssh
+!   show ssh

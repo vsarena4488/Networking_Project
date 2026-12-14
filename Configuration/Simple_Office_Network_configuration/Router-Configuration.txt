@@ -1,0 +1,57 @@
+! ==========================================================
+! Router-Configuration.txt
+! Router0 - Router-on-a-Stick (inter-VLAN routing)
+! One physical port (Gig0/0) is split into 4 subinterfaces.
+! Each subinterface is the gateway of one VLAN.
+! ==========================================================
+
+enable
+configure terminal
+hostname Router0
+
+! Physical port: no IP address, just turn it on
+interface gigabitEthernet 0/0
+ no shutdown
+exit
+
+! HR - VLAN 10
+interface gigabitEthernet 0/0.10
+ description HR-VLAN10
+ encapsulation dot1Q 10
+ ip address 192.168.10.1 255.255.255.0
+ ip helper-address 192.168.40.10
+exit
+
+! Finance - VLAN 20
+interface gigabitEthernet 0/0.20
+ description FINANCE-VLAN20
+ encapsulation dot1Q 20
+ ip address 192.168.20.1 255.255.255.0
+ ip helper-address 192.168.40.10
+exit
+
+! IT - VLAN 30
+interface gigabitEthernet 0/0.30
+ description IT-VLAN30
+ encapsulation dot1Q 30
+ ip address 192.168.30.1 255.255.255.0
+ ip helper-address 192.168.40.10
+exit
+
+! Server - VLAN 40 (no helper-address needed, the server is here)
+interface gigabitEthernet 0/0.40
+ description SERVER-VLAN40
+ encapsulation dot1Q 40
+ ip address 192.168.40.1 255.255.255.0
+exit
+
+end
+write memory
+
+! NOTE: "ip helper-address" sends DHCP requests from VLAN 10/20/30
+! to Server0 (192.168.40.10). Without it, DHCP broadcasts stop at the router.
+! ACLs are in ACL-Configuration.txt (apply them after this file).
+
+! ---------- Verify ----------
+! show ip interface brief   -> Gig0/0 and .10 .20 .30 .40 must be up/up
+! show ip route             -> 4 connected networks (C)

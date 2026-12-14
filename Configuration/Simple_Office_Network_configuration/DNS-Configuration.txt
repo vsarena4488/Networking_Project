@@ -1,0 +1,39 @@
+==========================================================
+DNS-Configuration.txt
+DNS and HTTP service on Server0 (Packet Tracer GUI)
+==========================================================
+
+----------------------------------------------------------
+STEP 1: DNS record
+----------------------------------------------------------
+Server0 > Services > DNS > DNS Service = ON
+
+  Name    : intranet.local
+  Type    : A Record
+  Address : 192.168.40.10
+  Click ADD
+
+----------------------------------------------------------
+STEP 2: HTTP / HTTPS
+----------------------------------------------------------
+Server0 > Services > HTTP
+  HTTP  = ON
+  HTTPS = ON
+
+----------------------------------------------------------
+STEP 3: Test
+----------------------------------------------------------
+On a PC > Desktop > Command Prompt:
+
+  nslookup intranet.local
+  -> must show 192.168.40.10
+
+On a PC > Desktop > Web Browser:
+
+  http://intranet.local
+  IT PC      -> website opens (allowed)
+  Finance PC -> website opens (allowed)
+  HR PC      -> does NOT open (blocked by ACL_HR_IN)
+
+Note: HR can still use DNS (UDP 53). The ACL only blocks
+HR from reaching the server for web and ping.

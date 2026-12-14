@@ -1,0 +1,56 @@
+==========================================================
+DHCP-Configuration.txt
+DHCP service on Server0 (Packet Tracer GUI)
+==========================================================
+
+Packet Tracer servers are set from the GUI, not the CLI.
+
+----------------------------------------------------------
+STEP 1: Give Server0 a static IP
+----------------------------------------------------------
+Server0 > Desktop > IP Configuration > Static
+
+  IPv4 Address    : 192.168.40.10
+  Subnet Mask     : 255.255.255.0
+  Default Gateway : 192.168.40.1
+  DNS Server      : 192.168.40.10
+
+----------------------------------------------------------
+STEP 2: Turn on DHCP and create the pools
+----------------------------------------------------------
+Server0 > Services > DHCP > Service = ON
+
+First EDIT the default "serverPool" and click SAVE.
+Then ADD the 3 team pools (click ADD for each one).
+
+Pool Name     Gateway        DNS Server     Start IP        Mask            Max Users  Button
+-----------   -------------  -------------  --------------  --------------  ---------  ------
+serverPool    192.168.40.1   192.168.40.10  192.168.40.50   255.255.255.0   50         Save
+HR_POOL       192.168.10.1   192.168.40.10  192.168.10.10   255.255.255.0   50         Add
+FINANCE_POOL  192.168.20.1   192.168.40.10  192.168.20.10   255.255.255.0   50         Add
+IT_POOL       192.168.30.1   192.168.40.10  192.168.30.10   255.255.255.0   50         Add
+
+Why serverPool is changed:
+The default pool starts at 192.168.40.0 and would give out
+192.168.40.1 (router) and 192.168.40.10 (server). That clashes.
+
+----------------------------------------------------------
+STEP 3: Router helper (already in Router-Configuration.txt)
+----------------------------------------------------------
+  ip helper-address 192.168.40.10
+on Gig0/0.10, Gig0/0.20 and Gig0/0.30.
+
+----------------------------------------------------------
+STEP 4: Set every PC to DHCP
+----------------------------------------------------------
+PC > Desktop > IP Configuration > DHCP
+
+Expected results:
+  HR      PC0, PC1  -> 192.168.10.10, .11  (GW 192.168.10.1)
+  Finance PC3, PC4  -> 192.168.20.10, .11  (GW 192.168.20.1)
+  IT      PC5, PC6  -> 192.168.30.10, .11  (GW 192.168.30.1)
+
+If a PC shows 169.254.x.x, DHCP failed. Check:
+  1. ip helper-address is on the subinterface
+  2. The ACL allows "permit udp host 0.0.0.0 host 255.255.255.255 eq 67"
+  3. The pool is saved on Server0 and the DHCP service is ON
