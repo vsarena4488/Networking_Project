@@ -1,0 +1,85 @@
+! ==========================================================
+! Verification-Commands.txt
+! Five tests: DHCP, OSPF, ping, DORA (simulation), failover
+! ==========================================================
+
+
+! ---------- TEST 1: DHCP leases (on every PC, Command Prompt) ----------
+ipconfig /all
+!  Check:
+!   IPv4 Address    : from its own LAN, NOT 169.254.x.x
+!   Subnet Mask     : 255.255.255.0
+!   Default Gateway : .1 of its own LAN
+!   DHCP Server     : 192.168.10.10
+!
+! Renew a lease (example: PC4)
+ipconfig /release
+ipconfig /renew
+
+
+! ---------- TEST 2: OSPF (on Router0, Router1, Router2) ----------
+show ip interface brief
+!  Gig0/0 and active Serial ports must be up/up
+show ip ospf neighbor
+!  2 neighbors in FULL state on every router
+show ip route
+!  6 networks: 3 C (connected) + 3 O (OSPF)
+
+
+! ---------- TEST 3: Connectivity (ping) ----------
+!  PC2 -> 192.168.20.1     (local gateway)     4/4 replies
+!  PC4 -> 192.168.10.10    (DHCP server)       replies (run twice)
+!  PC0 -> 192.168.20.11    (LAN 1 to LAN 2)    replies
+!  PC0 -> 192.168.30.11    (LAN 1 to LAN 3)    replies
+!  PC3 -> 192.168.30.12    (LAN 2 to LAN 3)    replies
+! The first ping can lose 1 packet because of ARP. Ping again.
+ping 192.168.20.1
+ping 192.168.10.10
+ping 192.168.20.11
+ping 192.168.30.11
+ping 192.168.30.12
+!  Also try: Add Simple PDU (envelope, key P) between PC1 and PC5
+!  -> the PDU list must show "Successful"
+
+
+! ---------- TEST 4: DHCP DORA in Simulation mode ----------
+!  1. Click Simulation (bottom-right)
+!  2. Show All/None, then Edit Filters > IPv4 > tick only DHCP
+!  3. On PC4 Command Prompt run:  ipconfig /renew
+!  4. Click Capture / Forward again and again
+!
+!  Discover : PC4 > Switch2 > Router1 > Router0 > Switch0 > Server0
+!             (Router1 changes the broadcast to unicast for 192.168.10.10)
+!  Offer    : Server0 > Router0 > Router1 > Switch2 > PC4
+!  Request  : PC4 > Router1 > Router0 > Server0
+!  Ack      : Server0 > Router0 > Router1 > PC4
+!  5. Go back to Realtime mode
+
+
+! ---------- TEST 5: OSPF failover ----------
+! On PC0 Command Prompt (main path, direct link):
+tracert 192.168.30.11
+!  Path: 192.168.10.1 > 10.0.12.2 > 192.168.30.11
+!
+! On Router0 CLI, break the direct link:
+configure terminal
+interface Serial0/2/1
+ shutdown
+end
+!
+! Press Alt + D once (OSPF finds a new path), then on PC0:
+tracert 192.168.30.11
+!  New path: 192.168.10.1 > 10.0.13.2 > 10.0.23.1 > 192.168.30.11
+!
+! Restore the link and save:
+configure terminal
+interface Serial0/2/1
+ no shutdown
+end
+write memory
+
+
+! ---------- Extra useful commands ----------
+! show controllers serial 0/2/0   -> find the DCE end of a serial link
+! show running-config             -> see all settings
+! show running-config interface GigabitEthernet0/0

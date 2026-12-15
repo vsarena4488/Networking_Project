@@ -1,0 +1,41 @@
+! ==========================================================
+! OSPF-Configuration.txt
+! OSPF (process 1, area 0) on all three routers.
+! Rules:
+!   - LAN networks use wildcard mask 0.0.0.255
+!   - WAN /30 links use wildcard mask 0.0.0.3
+!   - Every router needs a different router-id
+! (The same commands are also inside the RouterX files.)
+! ==========================================================
+
+! ---------- Router0 ----------
+router ospf 1
+ router-id 1.1.1.1
+ network 192.168.10.0 0.0.0.255 area 0
+ network 10.0.12.0 0.0.0.3 area 0
+ network 10.0.13.0 0.0.0.3 area 0
+exit
+
+! ---------- Router2 ----------
+router ospf 1
+ router-id 2.2.2.2
+ network 192.168.20.0 0.0.0.255 area 0
+ network 10.0.13.0 0.0.0.3 area 0
+ network 10.0.23.0 0.0.0.3 area 0
+exit
+
+! ---------- Router1 ----------
+router ospf 1
+ router-id 3.3.3.3
+ network 192.168.30.0 0.0.0.255 area 0
+ network 10.0.12.0 0.0.0.3 area 0
+ network 10.0.23.0 0.0.0.3 area 0
+exit
+
+! ---------- Verify (on every router) ----------
+! show ip ospf neighbor
+!   -> 2 neighbors in FULL state
+! show ip route
+!   -> 6 networks: 3 connected (C) + 3 learned by OSPF (O)
+!      192.168.10.0/24  192.168.20.0/24  192.168.30.0/24
+!      10.0.12.0/30     10.0.13.0/30     10.0.23.0/30

@@ -1,0 +1,46 @@
+==========================================================
+DHCP-Server-Configuration.txt
+Server0 - static IP and 3 DHCP pools (Packet Tracer GUI)
+==========================================================
+
+Do this FIRST. A DHCP server needs a fixed IP before the
+routers can send requests to it.
+
+----------------------------------------------------------
+STEP 1: Static IP on Server0
+----------------------------------------------------------
+Server0 > Desktop > IP Configuration > Static
+
+  IPv4 Address    : 192.168.10.10
+  Subnet Mask     : 255.255.255.0
+  Default Gateway : 192.168.10.1
+  DNS Server      : 192.168.10.10
+
+----------------------------------------------------------
+STEP 2: DHCP pools
+----------------------------------------------------------
+Server0 > Services > DHCP > Service = ON
+
+Pool Name   Used for    Gateway        DNS Server     Start IP        Mask            Button
+----------  ----------  -------------  -------------  --------------  --------------  ------
+serverPool  PC0, PC1    192.168.10.1   192.168.10.10  192.168.10.11   255.255.255.0   Save
+LAN2_Pool   PC2, PC3    192.168.20.1   192.168.10.10  192.168.20.11   255.255.255.0   Add
+LAN3_Pool   PC4, PC5    192.168.30.1   192.168.10.10  192.168.30.11   255.255.255.0   Add
+
+(serverPool is the default pool. Edit it and click Save.)
+
+Important:
+  - Every pool starts at .11 so it never gives the router (.1)
+    or the server (.10) address to a PC.
+  - Each pool gateway must match the router Gig0/0 address.
+    Server0 uses the relay address (giaddr) to choose the pool.
+
+----------------------------------------------------------
+Expected PC addresses
+----------------------------------------------------------
+  PC0, PC1 -> 192.168.10.11, 192.168.10.12
+  PC2, PC3 -> 192.168.20.11, 192.168.20.12
+  PC4, PC5 -> 192.168.30.11, 192.168.30.12
+
+Set every PC to DHCP:
+  PC > Desktop > IP Configuration > DHCP

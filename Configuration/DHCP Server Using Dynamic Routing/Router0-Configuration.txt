@@ -1,0 +1,41 @@
+! ==========================================================
+! Router0-Configuration.txt
+! Router0 - Gateway of LAN 1 (Server0 is in this LAN)
+! No ip helper-address needed here.
+! DCE ends (clock rate): Se0/2/1 and Se0/2/0
+! ==========================================================
+
+enable
+configure terminal
+hostname Router0
+
+! LAN 1
+interface GigabitEthernet0/0
+ ip address 192.168.10.1 255.255.255.0
+ no shutdown
+exit
+
+! WAN link to Router1 (10.0.12.0/30)
+interface Serial0/2/1
+ ip address 10.0.12.1 255.255.255.252
+ clock rate 64000
+ no shutdown
+exit
+
+! WAN link to Router2 (10.0.13.0/30)
+interface Serial0/2/0
+ ip address 10.0.13.1 255.255.255.252
+ clock rate 64000
+ no shutdown
+exit
+
+! OSPF
+router ospf 1
+ router-id 1.1.1.1
+ network 192.168.10.0 0.0.0.255 area 0
+ network 10.0.12.0 0.0.0.3 area 0
+ network 10.0.13.0 0.0.0.3 area 0
+exit
+
+end
+write memory

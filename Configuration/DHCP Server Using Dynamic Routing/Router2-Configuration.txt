@@ -1,0 +1,40 @@
+! ==========================================================
+! Router2-Configuration.txt
+! Router2 - Gateway of LAN 2 (192.168.20.0/24)
+! Has DHCP relay (ip helper-address) to Server0.
+! Router2 has no DCE end (no clock rate needed).
+! ==========================================================
+
+enable
+configure terminal
+hostname Router2
+
+! LAN 2 + DHCP relay
+interface GigabitEthernet0/0
+ ip address 192.168.20.1 255.255.255.0
+ ip helper-address 192.168.10.10
+ no shutdown
+exit
+
+! WAN link to Router0 (10.0.13.0/30)
+interface Serial0/2/0
+ ip address 10.0.13.2 255.255.255.252
+ no shutdown
+exit
+
+! WAN link to Router1 (10.0.23.0/30)
+interface Serial0/2/1
+ ip address 10.0.23.2 255.255.255.252
+ no shutdown
+exit
+
+! OSPF
+router ospf 1
+ router-id 2.2.2.2
+ network 192.168.20.0 0.0.0.255 area 0
+ network 10.0.13.0 0.0.0.3 area 0
+ network 10.0.23.0 0.0.0.3 area 0
+exit
+
+end
+write memory

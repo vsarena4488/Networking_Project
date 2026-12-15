@@ -1,0 +1,39 @@
+! ==========================================================
+! DHCP-Relay-Configuration.txt
+! DHCP relay (ip helper-address) on the LAN routers
+! ==========================================================
+!
+! Why: A PC sends DHCP Discover as a broadcast. A router does not
+! pass broadcasts to other networks. ip helper-address makes the
+! router catch it and send it as unicast to Server0 (192.168.10.10).
+!
+! Where: only on Router1 and Router2, on the LAN interface
+! (GigabitEthernet0/0). NOT on a Serial interface.
+! Router0 does not need it because Server0 is in its LAN.
+
+! ---------- Router2 (LAN 2) ----------
+enable
+configure terminal
+interface GigabitEthernet0/0
+ ip helper-address 192.168.10.10
+exit
+end
+write memory
+
+! ---------- Router1 (LAN 3) ----------
+enable
+configure terminal
+interface GigabitEthernet0/0
+ ip helper-address 192.168.10.10
+exit
+end
+write memory
+
+! ---------- Verify ----------
+! show running-config interface GigabitEthernet0/0
+!   -> must show: ip helper-address 192.168.10.10
+!
+! If PCs show 169.254.x.x:
+!   1. Check the helper-address IP and the interface
+!   2. Check OSPF routes: show ip route (Router0 must know LAN 2 and LAN 3)
+!   3. Wait for green switch ports (Alt + D), then set the PC to DHCP again
